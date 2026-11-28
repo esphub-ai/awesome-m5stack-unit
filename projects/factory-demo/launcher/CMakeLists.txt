@@ -30,4 +30,9 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     idf_component_get_property(arduino_lib espressif__arduino-esp32 COMPONENT_LIB)
     idf_component_get_property(esp_wifi_lib esp_wifi COMPONENT_LIB)
     target_link_libraries(${arduino_lib} PUBLIC ${esp_wifi_lib})
+
+    # M5GFX board detection includes esp_psram.h when PSRAM is enabled.
+    idf_component_get_property(gfx_lib m5stack__m5gfx COMPONENT_LIB)
+    idf_component_get_property(psram_lib esp_psram COMPONENT_LIB)
+    target_link_libraries(${gfx_lib} PRIVATE ${psram_lib})
 endif()
