@@ -1,0 +1,9 @@
+{
+  "id": "a3551333-234c-4c77-bf9e-c78545569ccd",
+  "name": "Unit PoE CAM-W v1.1 Button",
+  "description": "Report presses and releases of the user button over serial. Use the input handler to trigger an application action.",
+  "boards": [
+    "m5stack/unit-poe-cam-w-v11"
+  ],
+  "upstream": "https://github.com/m5stack/M5PoECAM/blob/d9b08c6363084add434dfb211a0e56d0fdcd70a4/examples/button/button.ino"
+}

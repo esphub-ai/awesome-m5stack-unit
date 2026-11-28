@@ -1,0 +1,9 @@
+{
+  "id": "e9b3343b-0423-4bdd-87ca-913f7c73a875",
+  "name": "Unit C6L Game of Life",
+  "description": "Render Conway’s Game of Life on the display. Change the initial cells or simulation rules.",
+  "boards": [
+    "m5stack/unit-c6l"
+  ],
+  "upstream": "https://github.com/m5stack/M5GFX/blob/28d47949bdc84f30881623476f555398e2194313/examples/Basic/GameOfLife/GameOfLife.ino"
+}
