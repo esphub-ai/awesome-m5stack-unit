@@ -5,6 +5,18 @@
   "boards": [
     "m5stack/unit-cams3-5mp"
   ],
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/poster-config.png"
+    },
+    {
+      "file": "images/poster-ezdata.png"
+    }
+  ],
   "upstream": "https://github.com/m5stack/UnitCamS3-UserDemo/tree/50410249ece3f92f414a222c859dd48d5958fd97",
   "tags": [
     "factory"
