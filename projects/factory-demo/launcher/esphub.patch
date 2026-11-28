@@ -89,6 +89,28 @@ index e7761a5..faf659d 100644
      {
          popFatalError("littlefs init failed");
      }
+diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp
+index e0c9d80..52c73b7 100644
+--- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp
++++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp
+@@ -155,7 +155,7 @@ bool HAL_UnitCamS3_5MP::sdCardInit(bool passImagePath)
+     // Check path
+     if (!SD.exists(_img_save_path.path))
+     {
+-        spdlog::info("no path: {}, try create..", _img_save_path.path);
++        spdlog::info("no path: {}, try create..", _img_save_path.path.c_str());
+         if (!SD.mkdir(_img_save_path.path))
+         {
+             spdlog::error("create failed!");
+@@ -212,7 +212,7 @@ bool HAL_UnitCamS3_5MP::saveImage(uint8_t* img, size_t size)
+     }
+     else
+     {
+-        spdlog::error("open {} failed!", _img_save_path.getSavePath());
++        spdlog::error("open {} failed!", _img_save_path.getSavePath().c_str());
+         return false;
+     }
+ 
 diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp
 index b97ba44..e0d43cc 100644
 --- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp

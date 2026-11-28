@@ -24,3 +24,10 @@ endif()
 idf_component_register(SRCS ${sources} PRIV_INCLUDE_DIRS ${includes}
     PRIV_REQUIRES eh_agent driver esp_wifi esp_netif esp_timer nvs_flash esp_psram
     EMBED_FILES ${web_page})
+
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    # arduino-esp32's WiFi.h includes esp_wifi_types.h publicly, but puts esp_wifi in PRIV_REQUIRES.
+    idf_component_get_property(arduino_lib espressif__arduino-esp32 COMPONENT_LIB)
+    idf_component_get_property(esp_wifi_lib esp_wifi COMPONENT_LIB)
+    target_link_libraries(${arduino_lib} PUBLIC ${esp_wifi_lib})
+endif()
