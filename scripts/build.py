@@ -43,6 +43,7 @@ BOARDS = {
         "soc": "esp32s3",
         "flash_mb": 16,
         "flash_bus": "quad",
+        "psram": "octal",
     },
     "m5stack/unit-poe-cam-w-v11": {
         "soc": "esp32",

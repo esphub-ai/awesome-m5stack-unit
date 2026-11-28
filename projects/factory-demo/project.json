@@ -1,0 +1,13 @@
+{
+  "id": "ebd11958-ed74-4392-b813-afc33eb45cd9",
+  "name": "Unit CamS3-5MP Factory Demo",
+  "description": "Run the M5Stack Unit CamS3-5MP factory firmware with live MJPEG streaming, camera controls, microphone recording, SD card check, and EzData image posting over the built-in web UI.",
+  "boards": [
+    "m5stack/unit-cams3-5mp"
+  ],
+  "upstream": "https://github.com/m5stack/UnitCamS3-UserDemo/tree/50410249ece3f92f414a222c859dd48d5958fd97",
+  "tags": [
+    "factory"
+  ],
+  "author_id": "m5stack"
+}

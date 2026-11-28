@@ -1,0 +1,16 @@
+dependencies:
+  espressif/arduino-esp32: "==3.3.8"
+  espressif/esp32-camera: "==2.1.9"
+  esp32async/asynctcp: "==3.6.1"
+  esp32async/espasyncwebserver: "==3.12.1"
+  bblanchon/arduinojson: "==7.4.3"
+  m5stack/m5unified:
+    git: https://github.com/m5stack/M5Unified.git
+    version: 96576a14247ddc935149145aa6b51943464120f1
+  m5stack/m5gfx: "==0.3.0"
+  mooncake:
+    git: https://github.com/Forairaaaaa/mooncake.git
+    version: 48caa661cb3a43302c106358980256959e67125a
+  smooth_ui_toolkit:
+    git: https://github.com/Forairaaaaa/smooth_ui_toolkit.git
+    version: 2a7b2e9cc9fdcbd37e66e104f97648a14b9afdcf
