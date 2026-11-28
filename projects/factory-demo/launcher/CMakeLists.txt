@@ -35,4 +35,8 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     idf_component_get_property(gfx_lib m5stack__m5gfx COMPONENT_LIB)
     idf_component_get_property(psram_lib esp_psram COMPONENT_LIB)
     target_link_libraries(${gfx_lib} PRIVATE ${psram_lib})
+
+    # mooncake v1.2.1 bundles fmt v9 which triggers GCC 14's false-positive -Wdangling-reference.
+    idf_component_get_property(mooncake_lib mooncake COMPONENT_LIB)
+    target_compile_options(${mooncake_lib} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-Wno-dangling-reference>)
 endif()
