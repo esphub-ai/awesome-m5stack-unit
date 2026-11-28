@@ -1,0 +1,138 @@
+diff --git a/app/apps/utils/system/inputs/button/button.h b/app/apps/utils/system/inputs/button/button.h
+index 1398bd8..0ae0b16 100644
+--- a/app/apps/utils/system/inputs/button/button.h
++++ b/app/apps/utils/system/inputs/button/button.h
+@@ -10,7 +10,7 @@
+  */
+ #pragma once
+ #include "../../../../../hal/hal.h"
+-#include "m5unified/Button_Class.hpp"
++#include <utility/Button_Class.hpp>
+ 
+ namespace SYSTEM
+ {
+diff --git a/platforms/unitcam_s3_5mp/main/app_main.cpp b/platforms/unitcam_s3_5mp/main/app_main.cpp
+index c635af5..1a0df9c 100644
+--- a/platforms/unitcam_s3_5mp/main/app_main.cpp
++++ b/platforms/unitcam_s3_5mp/main/app_main.cpp
+@@ -10,9 +10,6 @@
+  */
+ #include <app.h>
+ #include "hal_unitcam_s3_5mp/hal_unitcam_s3_5mp.h"
+-#include <esp_partition.h>
+-#include <spi_flash_mmap.h>
+-#include <nvs_flash.h>
+ 
+ extern "C" void app_main(void)
+ {
+@@ -20,34 +17,9 @@ extern "C" void app_main(void)
+ 
+     APP::SetupCallback_t callback;
+ 
+-    callback.AssetPoolInjection = []() {
+-        // // Simple reference
+-        // AssetPool::InjectStaticAsset(AssetPool::CreateStaticAsset());
+-
+-        // Or load from flash
+-        // Get asser pool from flash
+-        char* static_asset;
+-        const esp_partition_t* part;
+-        spi_flash_mmap_handle_t handler;
+-        esp_err_t err;
+-        nvs_flash_init();
+-        part = esp_partition_find_first((esp_partition_type_t)233, (esp_partition_subtype_t)0x23, NULL);
+-        if (part == 0)
+-        {
+-            spdlog::error("asset pool partition not found!\n");
+-            return;
+-        }
+-        err = esp_partition_mmap(part, 0, 2 * 1024 * 1024, ESP_PARTITION_MMAP_DATA, (const void**)&static_asset, &handler);
+-        if (err != ESP_OK)
+-        {
+-            spdlog::error("map asset pool failed!\n");
+-            return;
+-        }
+-        spdlog::info("asset pool maped at: {}", (void*)static_asset);
+-
+-        // Inject
+-        AssetPool::InjectStaticAsset((StaticAsset_t*)static_asset);
+-    };
++    // Web UI assets (index.html.gz) are embedded directly in the app binary;
++    // EspHub already initialized the shared NVS partition before launch.
++    callback.AssetPoolInjection = nullptr;
+ 
+     callback.HalInjection = []() { HAL::Inject(new HAL_UnitCamS3_5MP); };
+ 
+diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_camera.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_camera.cpp
+index f8bd015..90c7cf3 100644
+--- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_camera.cpp
++++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_camera.cpp
+@@ -17,7 +17,7 @@ void HAL_UnitCamS3_5MP::_camera_init()
+ {
+     spdlog::info("camera init");
+ 
+-    camera_config_t config;
++    camera_config_t config = {};
+     config.ledc_channel = LEDC_CHANNEL_0;
+     config.ledc_timer = LEDC_TIMER_0;
+     config.pin_d0 = CAMERA_PIN_D0;
+diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
+index e7761a5..faf659d 100644
+--- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
++++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
+@@ -21,7 +21,7 @@ void HAL_UnitCamS3_5MP::_fs_init()
+ {
+     spdlog::info("fs init");
+ 
+-    if (!LittleFS.begin(true))
++    if (!LittleFS.begin(true, "/littlefs", 10, "data"))
+     {
+         popFatalError("littlefs init failed");
+     }
+diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp
+index b97ba44..e0d43cc 100644
+--- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp
++++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/apis/api_poster.cpp
+@@ -33,7 +33,7 @@ static void _task_image_poster(void* param)
+     {
+         uint8_t mac_buffer[6];
+         char macStr[18] = {0};
+-        esp_wifi_get_mac((wifi_interface_t)ESP_IF_WIFI_STA, mac_buffer);
++        esp_wifi_get_mac(WIFI_IF_STA, mac_buffer);
+         sprintf(macStr,
+                 "%02X%02X%02X%02X%02X%02X",
+                 mac_buffer[0],
+@@ -72,7 +72,7 @@ static void _task_image_poster(void* param)
+                     // If failed
+                     spdlog::error("post failed, try reboot..");
+                     // Pass AP waiting
+-                    HAL::GetSystemConfig().waitApFirst = false;
++                    HAL::GetSystemConfig().waitApFirst = "no";
+                     HAL::SaveSystemConfig();
+                     // Go
+                     delay(1000);
+diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/server_ap.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/server_ap.cpp
+index f335240..1d45fc6 100644
+--- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/server_ap.cpp
++++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/servers/server_ap.cpp
+@@ -20,6 +20,9 @@
+ #include "apis/apis.h"
+ #include <assets/assets.h>
+ 
++extern const uint8_t _binary_index_html_gz_start[] asm("_binary_index_html_gz_start");
++extern const uint8_t _binary_index_html_gz_end[] asm("_binary_index_html_gz_end");
++
+ static AsyncWebServer* _server = nullptr;
+ 
+ void HAL_UnitCamS3_5MP::startApServer()
+@@ -37,8 +40,9 @@ void HAL_UnitCamS3_5MP::startApServer()
+ 
+     // Load page
+     _server->on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
++        const size_t len = static_cast<size_t>(_binary_index_html_gz_end - _binary_index_html_gz_start);
+         AsyncWebServerResponse* response =
+-            request->beginResponse_P(200, "text/html", AssetPool::GetImage().index_html_gz, 234419);
++            request->beginResponse(200, "text/html", _binary_index_html_gz_start, len);
+         response->addHeader("Content-Encoding", "gzip");
+         request->send(response);
+     });
