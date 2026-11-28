@@ -5,5 +5,9 @@
   "boards": [
     "m5stack/unit-cams3-5mp"
   ],
-  "upstream": "https://github.com/m5stack/UnitCamS3-UserDemo/blob/50410249ece3f92f414a222c859dd48d5958fd97/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_gamepad.cpp"
+  "upstream": "https://github.com/m5stack/UnitCamS3-UserDemo/blob/50410249ece3f92f414a222c859dd48d5958fd97/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_gamepad.cpp",
+  "tags": [
+    "example"
+  ],
+  "author_id": "m5stack"
 }
