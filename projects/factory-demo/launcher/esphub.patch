@@ -77,10 +77,37 @@ index f8bd015..90c7cf3 100644
      config.ledc_timer = LEDC_TIMER_0;
      config.pin_d0 = CAMERA_PIN_D0;
 diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
-index e7761a5..faf659d 100644
+index e7761a5..425e65c 100644
 --- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
 +++ b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_fs.cpp
-@@ -21,7 +21,7 @@ void HAL_UnitCamS3_5MP::_fs_init()
+@@ -14,14 +14,34 @@
+ #include <Arduino.h>
+ #include <LittleFS.h>
+ #include <ArduinoJson.h>
++#include <cstring>
++#include "eh_agent.h"
+ 
+ static const char* _config_file_path = "/config.json";
+ 
++static bool import_esphub_wifi(CONFIG::SystemConfig_t& config)
++{
++    if (!config.wifiSsid.empty() && config.wifiSsid != "null")
++        return false;
++
++    eh_wifi_config_t net = {};
++    bool imported = false;
++    if (eh_wifi_list(&net, 1) > 0 && net.ssid[0] != '\0')
++    {
++        config.wifiSsid = net.ssid;
++        config.wifiPass = net.password;
++        imported = true;
++        spdlog::info("imported wifi ssid from esphub: {}", config.wifiSsid);
++    }
++    std::memset(&net, 0, sizeof(net));
++    return imported;
++}
++
+ void HAL_UnitCamS3_5MP::_fs_init()
  {
      spdlog::info("fs init");
  
@@ -89,6 +116,26 @@ index e7761a5..faf659d 100644
      {
          popFatalError("littlefs init failed");
      }
+@@ -38,6 +58,7 @@ void HAL_UnitCamS3_5MP::loadSystemConfig()
+     if (!LittleFS.exists(_config_file_path))
+     {
+         spdlog::warn("no config file, create default");
++        import_esphub_wifi(_data.config);
+         saveSystemConfig();
+         return;
+     }
+@@ -64,6 +85,11 @@ void HAL_UnitCamS3_5MP::loadSystemConfig()
+     _data.config.timeZone = doc["timeZone"].as<std::string>();
+ 
+     file.close();
++
++    if (import_esphub_wifi(_data.config))
++    {
++        saveSystemConfig();
++    }
+ }
+ 
+ void HAL_UnitCamS3_5MP::saveSystemConfig()
 diff --git a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp b/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp
 index e0c9d80..52c73b7 100644
 --- a/platforms/unitcam_s3_5mp/main/hal_unitcam_s3_5mp/components/hal_sd.cpp
