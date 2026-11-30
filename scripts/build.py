@@ -33,6 +33,11 @@ CHIP_IDS = {
 }
 
 BOARDS = {
+    "m5stack/unit-acssr": {
+        "soc": "esp32c3",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+    },
     "m5stack/unit-c6l": {
         "soc": "esp32c6",
         "flash_mb": 16,

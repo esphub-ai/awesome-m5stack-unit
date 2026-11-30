@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 export const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 export const defaultRepoUrl = "https://github.com/esphub-ai/awesome-m5stack-unit";
 export const supportedBoards = new Set([
+  "m5stack/unit-acssr",
   "m5stack/unit-c6l",
   "m5stack/unit-cams3-5mp",
   "m5stack/unit-poe-cam-w-v11",
