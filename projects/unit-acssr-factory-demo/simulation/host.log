@@ -1,0 +1,65 @@
+I [AC-SSR     ] Button Input and Drive Output Initialized
+
+I [AC-SSR     ] Ws2812 NeoPixel Initialized
+
+I [SIM HAL    ] WS2812 initialized
+I [GPIO-IO    ] **DRIVER OFF**
+I [AC-SSR     ] Button Task is Selected
+
+I [GPIO-IO    ] **DRIVER ON**
+I [SIM HAL    ] RGB #ff0000 at brightness 100
+I [GPIO-IO    ] **DRIVER OFF**
+I [SIM HAL    ] RGB #00ff00 at brightness 100
+PASS  Factory default, button toggle and RGB feedback
+I [AC-SSR     ] Button Input and Drive Output Initialized
+
+I [AC-SSR     ] Ws2812 NeoPixel Initialized
+
+I [SIM HAL    ] WS2812 initialized
+I [SIM HAL    ] RGB #000000 at brightness 100
+I [GPIO-IO    ] **DRIVER OFF**
+I [AC-SSR     ] I2C Slave Task is Selected
+
+I [AC-SSR     ] Slave Mode I2C Initialized
+
+I [I2C_SLAVE  ] ESP32 Slave Initizial Finish
+
+I [GPIO-IO    ] **DRIVER ON**
+I [I2C        ] register 0x00 <- 0x01  relay=1
+I [SIM HAL    ] RGB #220000 at brightness 100
+I [I2C        ] register 0x10 <- 0x22  relay=1
+I [GPIO-IO    ] **DRIVER OFF**
+I [I2C        ] register 0x00 <- 0x00  relay=0
+PASS  I2C register writes for relay and RGB
+I [AC-SSR     ] Button Input and Drive Output Initialized
+
+I [AC-SSR     ] Ws2812 NeoPixel Initialized
+
+I [SIM HAL    ] WS2812 initialized
+I [SIM HAL    ] RGB #000000 at brightness 100
+I [GPIO-IO    ] **DRIVER OFF**
+I [AC-SSR     ] Modbus Task is Selected
+
+I [AC-SSR     ] Uart and Modbus Initialized
+
+I [MODBUS_UART] Configure the uart
+I [MODBUS_UART] invalid CRC value
+I [MODBUS     ] function 0x05  relay=0  response=0 bytes
+I [GPIO-IO    ] **DRIVER ON**
+I [MODBUS     ] function 0x05  relay=1  response=8 bytes
+I [MODBUS     ] function 0x01  relay=1  response=6 bytes
+I [SIM HAL    ] RGB #ff0000 at brightness 100
+I [MODBUS     ] function 0x06  relay=1  response=8 bytes
+I [GPIO-IO    ] **DRIVER OFF**
+I [MODBUS     ] function 0x05  relay=0  response=8 bytes
+PASS  Modbus coil read/write, RGB register and CRC rejection
+I [AC-SSR     ] Button Input and Drive Output Initialized
+
+I [AC-SSR     ] Ws2812 NeoPixel Initialized
+
+I [SIM HAL    ] WS2812 initialized
+I [GPIO-IO    ]  Hold Time: 2010 ms
+I [GPIO-IO    ]  Hold Time: 200 ms
+I [GPIO-IO    ]  Hold Time: 2010 ms
+I [AC-SSR     ] I2C TASK
+PASS  Startup button enters setup, saves I2C mode and reboots

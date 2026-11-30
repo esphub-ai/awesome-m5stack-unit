@@ -1,0 +1,335 @@
+diff --git a/components/test/boardio.c b/components/test/boardio.c
+index 3ab4bee..3cea61f 100644
+--- a/components/test/boardio.c
++++ b/components/test/boardio.c
+@@ -1,3 +1,4 @@
++#include "esp_timer.h"
+ #include "boardio.h"
+ #include "esp_log.h"
+ #include "driver/gpio.h"
+@@ -155,7 +156,7 @@ void ctrl_set_op(char dir) {
+ /*********************************************************/
+ void boardio_init(uint8_t setup) {
+     if (setup == 1) {
+-        gpio_config_t io_conf;
++        gpio_config_t io_conf = {0};
+         // disable interrupt
+         io_conf.intr_type = GPIO_INTR_DISABLE;
+         // bit mask of the pins, use GPIO3 here
+@@ -182,7 +183,7 @@ void boardio_init(uint8_t setup) {
+         button_semphr = xSemaphoreCreateMutex();
+         led_mutex     = xSemaphoreCreateMutex();
+     } else if (setup == 2) {
+-        gpio_config_t io_conf;
++        gpio_config_t io_conf = {0};
+         // interrupt of any edge
+         io_conf.intr_type = GPIO_INTR_ANYEDGE;
+         // bit mask of the pins, use GPIO3 here
+diff --git a/components/test/i2c_slave.c b/components/test/i2c_slave.c
+index ea395b0..063d368 100644
+--- a/components/test/i2c_slave.c
++++ b/components/test/i2c_slave.c
+@@ -1,3 +1,4 @@
++#include "esp_system.h"
+ /* i2c - Example
+
+    For other examples please check:
+@@ -17,7 +18,7 @@
+ #include "driver/i2c.h"
+ #include "soc/i2c_struct.h"
+ #include "soc/i2c_reg.h"
+-#include <driver/periph_ctrl.h>
++#include "esp_private/periph_ctrl.h"
+ #include <soc/i2c_periph.h>
+ #include "freertos/FreeRTOS.h"
+ #include "freertos/task.h"
+@@ -29,6 +30,7 @@
+ #include "nvs_memory.h"
+
+ static const char *TAG                                      = "I2C_SLAVE";
++static i2c_data i2c_reg_data;
+ static DRAM_ATTR i2c_dev_t *const I2C_INSTANCE[I2C_NUM_MAX] = {&I2C0};
+ static bool update_reg_index                                = true;
+ static bool reg_modified                                    = false;
+@@ -186,6 +188,10 @@ esp_err_t i2c_slave_init() {
+         fifo_conf.tx_fifo_wm_thrhd           = i2c_tx_fifo_empty_thresh_val;
+         I2C_INSTANCE[i2c_num]->fifo_conf.val = fifo_conf.val;
+
++        I2C_ISR_Evt_Queue = xQueueCreate(520, sizeof(struct i2c_slave_struct *));
++        i2c_mutex = xSemaphoreCreateMutex();
++        if (!I2C_ISR_Evt_Queue || !i2c_mutex) return ESP_ERR_NO_MEM;
++        I2C_INSTANCE[i2c_num]->int_clr.val = UINT32_MAX;
+         I2C_INSTANCE[i2c_num]->int_ena.val =
+             I2C_TRANS_COMPLETE_INT_ENA | I2C_ARBITRATION_LOST_INT_ENA |
+             I2C_BYTE_TRANS_DONE_INT_ENA | I2C_TXFIFO_WM_INT_ENA |
+@@ -196,9 +202,6 @@ esp_err_t i2c_slave_init() {
+         i2c_reg_data.rw_register_data[MOD_I2C_REG] = i2c_addr;
+         I2C_INSTANCE[i2c_num]->ctr.conf_upgate     = 1;
+         ESP_LOGI(TAG, "ESP32 Slave Initizial Finish\n");
+-        I2C_ISR_Evt_Queue =
+-            xQueueCreate(520, sizeof(struct i2c_slave_struct *));
+-        i2c_mutex = xSemaphoreCreateMutex();
+         return ESP_OK;
+     }
+     return ESP_ERR_INVALID_ARG;
+diff --git a/components/test/include/i2c_slave.h b/components/test/include/i2c_slave.h
+index 4ed403c..97d5ba7 100644
+--- a/components/test/include/i2c_slave.h
++++ b/components/test/include/i2c_slave.h
+@@ -58,7 +58,6 @@ typedef struct i2c_slave_struct {
+     // uint8_t wr_register_data[register_size]; // Register data
+ } i2c_data;
+
+-i2c_data i2c_reg_data;
+
+ #ifdef __cplusplus
+ }
+diff --git a/components/test/include/modbusslave.h b/components/test/include/modbusslave.h
+index 9b1147f..2b585f9 100644
+--- a/components/test/include/modbusslave.h
++++ b/components/test/include/modbusslave.h
+@@ -29,7 +29,6 @@ typedef struct uart_slave_struct {
+     uint8_t recv_buff[MAX_REGI_SIZE];
+ } uart_data;
+
+-uart_data uart_reg_data;
+
+ esp_err_t modbusuart_init(void);
+ void modbus_slave_task(void *arg);
+diff --git a/components/test/modbusslave.c b/components/test/modbusslave.c
+index 0b71862..8393d6a 100644
+--- a/components/test/modbusslave.c
++++ b/components/test/modbusslave.c
+@@ -1,3 +1,4 @@
++#include "esp_check.h"
+ #include <stdio.h>
+ #include <string.h>
+ #include "freertos/FreeRTOS.h"
+@@ -7,11 +8,6 @@
+ #include "driver/gpio.h"
+ #include "esp_log.h"
+ #include "sdkconfig.h"
+-#include "esp_intr_alloc.h"
+-#include <driver/periph_ctrl.h>
+-#include <soc/uart_periph.h>
+-#include "soc/uart_struct.h"
+-#include "soc/uart_reg.h"
+ #include "modbusslave.h"
+ #include "boardio.h"
+ #include "neopixel.h"
+@@ -40,8 +36,6 @@ static const char *TAG = "MODBUS_UART";
+ #define COIL_OFF     (0x00)
+
+ static QueueHandle_t UART_ISR_Evt_Queue = NULL;
+-static intr_handle_t handle_console;
+-SemaphoreHandle_t uart_mutex = NULL;
+
+ uint8_t CRCBytes[2];
+ uint8_t slave_addr    = 1;
+@@ -52,39 +46,6 @@ uint16_t coil_status  = 0x0000;
+
+ uint8_t mdbslave_addr = 1;
+
+-size_t recv_index  = 0;
+-uint8_t data_check = 0;
+-
+-static void IRAM_ATTR uart_intr_handle(void *arg) {
+-    volatile uart_dev_t *uart = &UART1;
+-    uint16_t rx_fifo_len;
+-    uart_data *uart_send_data;
+-    uart_send_data            = &uart_reg_data;
+-    uart->int_clr.rxfifo_full = 1;
+-    uart->int_clr.frm_err     = 1;
+-    uart->int_clr.rxfifo_tout = 1;
+-    rx_fifo_len               = uart->status.rxfifo_cnt;
+-    recv_index                = 0;
+-    if (rx_fifo_len) {
+-        uart_send_data->buff_length = rx_fifo_len;
+-    }
+-
+-    while (rx_fifo_len) {
+-        uart_send_data->recv_buff[recv_index] = uart->ahb_fifo.rw_byte;
+-        // ets_printf("uart_data :%d\n", uart_send_data->recv_buff[recv_index]);
+-        rx_fifo_len--;
+-        recv_index++;
+-    }
+-    if (recv_index) {
+-        recv_index = 0;
+-        xQueueSendFromISR(UART_ISR_Evt_Queue, (void *)&uart_send_data, NULL);
+-        // after reading bytes from buffer clear UART interrupt status
+-        uart_clear_intr_status(
+-            EX_UART_NUM, UART_RXFIFO_FULL_INT_CLR | UART_RXFIFO_TOUT_INT_CLR);
+-        portYIELD_FROM_ISR();
+-    }
+-}
+-
+ /*********************************************************/
+ /*****************Uart Modbus Initialized*****************/
+ /*********************************************************/
+@@ -100,32 +61,13 @@ esp_err_t modbusuart_init(void) {
+         .flow_ctrl  = UART_HW_FLOWCTRL_DISABLE,
+         .source_clk = UART_SCLK_APB,
+     };
+-    esp_err_t err = uart_param_config(EX_UART_NUM, &uart_config);
+-
+-    // Set UART log level
+-    esp_log_level_set(TAG, ESP_LOG_INFO);
+-    // Set UART pins (using UART0 default pins ie no changes.)
+-    err = uart_set_pin(EX_UART_NUM, TXD_PIN, RXD_PIN, UART_PIN_NO_CHANGE,
+-                       UART_PIN_NO_CHANGE);
+-
+-    // Install UART driver, and get the queue.
+-    err = uart_driver_install(EX_UART_NUM, BUF_SIZE * 2, BUF_SIZE * 2, 0, NULL,
+-                              0);
+-    // release the pre registered UART handler/subroutine
+-    err = uart_isr_free(EX_UART_NUM);
+-    //  register new UART ISR subroutine
+-    err = uart_isr_register(EX_UART_NUM, uart_intr_handle, NULL,
+-                            (ESP_INTR_FLAG_LEVEL3 | ESP_INTR_FLAG_IRAM),
+-                            &handle_console);
+-    // err = esp_intr_alloc(ETS_UART1_INTR_SOURCE, ESP_INTR_FLAG_IRAM |
+-    // ESP_INTR_FLAG_LEVEL3, uart_intr_handle,NULL, NULL); enable RX interrupt
+-    err = uart_enable_rx_intr(EX_UART_NUM);
+-
+-    err                = uart_set_rx_timeout(EX_UART_NUM, 10);
+-    UART_ISR_Evt_Queue = xQueueCreate(256, sizeof(struct uart_slave_struct *));
+-    uart_mutex         = xSemaphoreCreateMutex();
+-    mdbslave_addr      = nvs_read_data_from_flash("slave_addr");
+-    return err;
++    ESP_RETURN_ON_ERROR(uart_param_config(EX_UART_NUM, &uart_config), TAG, "UART parameters");
++    ESP_RETURN_ON_ERROR(uart_set_pin(EX_UART_NUM, TXD_PIN, RXD_PIN,
++                       UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE), TAG, "UART pins");
++    ESP_RETURN_ON_ERROR(uart_driver_install(EX_UART_NUM, BUF_SIZE * 2, BUF_SIZE * 2,
++                        16, &UART_ISR_Evt_Queue, 0), TAG, "UART driver");
++    mdbslave_addr = nvs_read_data_from_flash("slave_addr");
++    return uart_set_rx_timeout(EX_UART_NUM, 10);
+ }
+
+ /*********************************************************/
+@@ -133,13 +75,8 @@ esp_err_t modbusuart_init(void) {
+ /*********************************************************/
+ void modbus_slave_task(void *arg) {
+     while (1) {
+-        xSemaphoreTake(uart_mutex, portMAX_DELAY);
+-        // ets_printf("uart task\n");
+         receive_req_create_pdu();
+-
+-        xSemaphoreGive(uart_mutex);
+     }
+-    vSemaphoreDelete(uart_mutex);
+     vTaskDelete(NULL);
+ }
+
+@@ -204,7 +141,7 @@ void create_slave_response(uint8_t func_code, uint16_t startaddr,
+         slave_len    = 6;
+     }
+     // use this uart_tx_chars
+-    uart_tx_chars(EX_UART_NUM, (char *)slave_adu, slave_len);
++    uart_write_bytes(EX_UART_NUM, slave_adu, slave_len);
+ }
+
+ /*********************************************************/
+@@ -252,17 +189,33 @@ uint8_t push_datavalue(uint8_t func_code, uint16_t startaddr, uint16_t data) {
+ /****Validate Master Request and Create Slave Response****/
+ /*********************************************************/
+ void receive_req_create_pdu(void) {
+-    uart_data *uart_recv_data;
+-    uart_recv_data = &uart_reg_data;
+-    if (xQueueReceive(UART_ISR_Evt_Queue, (void *)&uart_recv_data,
+-                      portMAX_DELAY)) {
+-        function_code = validate_req_hdr(&uart_recv_data->recv_buff[0],
+-                                         uart_recv_data->buff_length);
+-        reg_address   = byte_2_int_big(&uart_recv_data->recv_buff[2]);
++    uart_event_t event;
++    uint8_t frame[8];
++    if (!xQueueReceive(UART_ISR_Evt_Queue, &event, portMAX_DELAY)) return;
++    if (event.type == UART_FIFO_OVF || event.type == UART_BUFFER_FULL) {
++        uart_flush_input(EX_UART_NUM);
++        xQueueReset(UART_ISR_Evt_Queue);
++        return;
++    }
++    if (event.type != UART_DATA) return;
++    if (event.size != sizeof(frame)) {
++        // Discard only this event's bytes, preserving subsequent requests.
++        size_t remaining = event.size;
++        while (remaining) {
++            size_t count = remaining < sizeof(frame) ? remaining : sizeof(frame);
++            int read = uart_read_bytes(EX_UART_NUM, frame, count, 0);
++            if (read <= 0) break;
++            remaining -= (size_t)read;
++        }
++        return;
++    }
++    if (uart_read_bytes(EX_UART_NUM, frame, sizeof(frame), 0) == sizeof(frame)) {
++        function_code = validate_req_hdr(frame, sizeof(frame));
++        reg_address   = byte_2_int_big(&frame[2]);
+         quantity      = 1;
+         if (WRITE_SINGLE_COIL == function_code ||
+             WRITE_SINGLE_REGISTER == function_code) {
+-            uint16_t intdata = byte_2_int_big(&uart_recv_data->recv_buff[4]);
++            uint16_t intdata = byte_2_int_big(&frame[4]);
+             if (push_datavalue(function_code, reg_address, intdata))
+                 create_slave_response(function_code, reg_address, intdata);
+         } else if (READ_HOLDING_REGISTERS == function_code) {
+diff --git a/components/test/neopixel.c b/components/test/neopixel.c
+index 27c8f34..9978278 100644
+--- a/components/test/neopixel.c
++++ b/components/test/neopixel.c
+@@ -1,3 +1,4 @@
++#include "esp_rom_sys.h"
+ // Copyright 2019 Espressif Systems (Shanghai) PTE LTD
+ //
+ // Licensed under the Apache License, Version 2.0 (the "License");
+@@ -26,7 +27,7 @@ static const char *TAG = "ws2812";
+ #define STRIP_CHECK(a, str, goto_tag, ret_value, ...)                          \
+     do {                                                                       \
+         if (!(a)) {                                                            \
+-            ets_printf("%s(%d): " str, __FUNCTION__, __LINE__, ##__VA_ARGS__); \
++            esp_rom_printf("%s(%d): " str, __FUNCTION__, __LINE__, ##__VA_ARGS__); \
+             ret = ret_value;                                                   \
+             goto goto_tag;                                                     \
+         }                                                                      \
+diff --git a/components/test/nvs_memory.c b/components/test/nvs_memory.c
+index 227189a..319f118 100644
+--- a/components/test/nvs_memory.c
++++ b/components/test/nvs_memory.c
+@@ -1,6 +1,7 @@
+ #include "nvs_memory.h"
+ #include "esp_err.h"
+-#include "esp_log.h"
++#include "sdkconfig.h"
++#include <string.h>
+
+ esp_err_t err;
+
+@@ -26,7 +27,15 @@ uint8_t nvs_read_data_from_flash(char *key) {
+     uint8_t value           = 0;
+
+     ESP_ERROR_CHECK(nvs_open(NVS_SELECT, NVS_READWRITE, &handle));
+-    ESP_ERROR_CHECK(nvs_get_u8(handle, key, &value));
++    esp_err_t result = nvs_get_u8(handle, key, &value);
++    if (result == ESP_ERR_NVS_NOT_FOUND) {
++        // Match the upstream factory nvs.csv on a freshly provisioned board.
++        if (strcmp(key, "mode") == 0) value = 1;
++        else if (strcmp(key, "i2c_addr") == 0) value = CONFIG_I2C_SLAVE_ADDRESS;
++        else if (strcmp(key, "slave_addr") == 0) value = CONFIG_MOD_SLAVE_ADDRESS;
++    } else {
++        ESP_ERROR_CHECK(result);
++    }
+     nvs_close(handle);
+     return value;
+ }
+\ No newline at end of file
+diff --git a/main/acssr.c b/main/acssr.c
+index e19be33..dd5e4a2 100644
+--- a/main/acssr.c
++++ b/main/acssr.c
+@@ -170,8 +170,6 @@ void app_main(void) {
+     ESP_LOGI(TAG, "Ws2812 NeoPixel Initialized\n");
+     neopixel_init();
+
+-    esp_timer_init();
+-
+     xTaskCreatePinnedToCore(LED_Ctrl_Task, "LED_Ctrl_Task", 2048, NULL, 9,
+                             &task_led, 0);
+     if (gpio_get_level(CONFIG_PUSH_BUTTON) == 0) SSR_Setup_Task();

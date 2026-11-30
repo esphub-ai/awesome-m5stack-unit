@@ -1,0 +1,22 @@
+{
+  "id": "70f5e366-10e0-4e25-8fa2-a3d919c054a3",
+  "name": "Unit ACSSR Factory Demo",
+  "description": "M5Stack's factory firmware for Unit ACSSR with button, I2C and Modbus RTU control modes and RGB status feedback.",
+  "boards": [
+    "m5stack/unit-acssr"
+  ],
+  "upstream": "https://github.com/m5stack/M5Unit-ACSSR-Internal-FW/tree/45e62980e62bd124fe75c6ed50d76ac05e64b9dc",
+  "tags": [
+    "factory"
+  ],
+  "author_id": "m5stack",
+  "images": [
+    {
+      "file": "images/cover.png",
+      "is_cover": true
+    },
+    {
+      "file": "images/button-and-i2c.png"
+    }
+  ]
+}

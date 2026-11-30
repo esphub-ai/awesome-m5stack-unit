@@ -1,0 +1,3 @@
+dependencies:
+  acssr:
+    path: "${EH_PROJECT_DIR}/acssr"
