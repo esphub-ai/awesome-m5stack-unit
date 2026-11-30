@@ -16,6 +16,7 @@ EspHub projects and firmware examples for the **M5Stack Unit** series (`m5stack/
 | Slug | Name | Boards | EspHub Project ID |
 |---|---|---|---|
 | `factory-demo` | Unit CamS3-5MP Factory Demo | `m5stack/unit-cams3-5mp` | `ebd11958-ed74-4392-b813-afc33eb45cd9` |
+| `unit-acssr-factory-demo` | Unit ACSSR Factory Demo | `m5stack/unit-acssr` | `70f5e366-10e0-4e25-8fa2-a3d919c054a3` |
 
 ## Local Validation & Build
 
@@ -29,6 +30,6 @@ python3 scripts/build.py --all --out dist
 
 | Board | Recovery |
 |---|---|
-| `m5stack/unit-acssr` | Expose an in-app action through the firmware control interface. The startup button is used for factory control-mode selection. |
+| `m5stack/unit-acssr` | Use **Enter Bootloader** on the connected device in EspHub. Hold the hardware button at startup to select a factory control mode. |
 
 For an in-app **Return to EspHub Bootloader** action, include `eh_agent.h` and call `eh_enter_bootloader()` after `eh_agent_start()` succeeds. The device restarts on success. If the call returns an error, report it in the application.
