@@ -1,0 +1,13 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "name": "Unit CardKB2 Factory Demo",
+  "description": "EspHub port of m5stack/M5Unit-CardKB2-UserDemo (commit 282e4bc2) for M5Stack Unit CardKB2. Factory matrix keyboard firmware with RGB status LED and four selectable output modes (I2C slave at 0x5F, UART 115200 frames, ESP-NOW broadcast, and BLE HID keyboard) switched with Fn+Sym+1/2/3/4, plus I2C-triggered production test mode (reg 0xF0). EspHub runs Wi-Fi STA alongside BLE HID (software coexistence) and ESP-NOW; ESP-NOW broadcasts use the active Wi-Fi STA channel, so ESP-NOW receivers must listen on the same channel as the connected Wi-Fi network.",
+  "boards": [
+    "m5stack/unit-cardkb2"
+  ],
+  "upstream": "https://github.com/m5stack/M5Unit-CardKB2-UserDemo/tree/282e4bc283635b501596221aec4d7fad2f19a361/src",
+  "tags": [
+    "factory"
+  ],
+  "author_id": "m5stack"
+}
