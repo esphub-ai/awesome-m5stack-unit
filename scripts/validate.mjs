@@ -10,6 +10,7 @@ export const supportedBoards = new Set([
   "m5stack/unit-acssr",
   "m5stack/unit-c6l",
   "m5stack/unit-cams3-5mp",
+  "m5stack/unit-cardkb2",
   "m5stack/unit-poe-cam-w-v11",
 ]);
 
