@@ -1,0 +1,238 @@
+diff --git a/src/main/app/app_factory.c b/src/main/app/app_factory.c
+index 1e8a233..84fc243 100644
+--- a/src/main/app/app_factory.c
++++ b/src/main/app/app_factory.c
+@@ -824,19 +824,19 @@ void app_factory(void *arg)
+     bsp_rgb_led_init();
+     bsp_rgb_led_set_color(0, 0, 0);
+ 
+-    xTaskCreate(led_delay_task, "led_delay", 8192, NULL, 1, &led_delay_task_handle);
++    xTaskCreate(led_delay_task, "led_delay", 2048, NULL, 1, &led_delay_task_handle);
+     if (led_delay_task_handle != NULL) {
+         vTaskSuspend(led_delay_task_handle);
+     }
+ 
+-    xTaskCreate(rgb_indicator_task, "rgb_indicator", 4096, NULL, 2, &rgb_task_handle);
++    xTaskCreate(rgb_indicator_task, "rgb_indicator", 2560, NULL, 2, &rgb_task_handle);
+ 
+-    xTaskCreate(key_repeat_task, "key_repeat", 8192, NULL, 2, &key_repeat_task_handle);
++    xTaskCreate(key_repeat_task, "key_repeat", 2560, NULL, 2, &key_repeat_task_handle);
+     if (key_repeat_task_handle != NULL) {
+         vTaskSuspend(key_repeat_task_handle);
+     }
+ 
+-    xTaskCreate(app_mode_switch, "mode_switch", 8192, NULL, 5, NULL);
++    xTaskCreate(app_mode_switch, "mode_switch", 4096, NULL, 5, NULL);
+ 
+     app_mode_t init_mode = app_load_mode_from_nvs();
+     app_mode_apply(init_mode, false);
+diff --git a/src/main/app/app_production_test.c b/src/main/app/app_production_test.c
+index b93fc5a..be1f981 100644
+--- a/src/main/app/app_production_test.c
++++ b/src/main/app/app_production_test.c
+@@ -31,6 +31,7 @@ static EventGroupHandle_t s_wifi_event_group = NULL;
+ // 状态
+ static bool s_production_test_initialized = false;
+ static bool s_production_test_enabled = false;
++static bool s_wifi_test_active = false;
+ static wifi_conn_state_t s_wifi_state = WIFI_STATE_DISCONNECTED;
+ static char s_wifi_ip[16] = {0};
+ static int s_retry_num = 0;
+@@ -122,11 +123,18 @@ static esp_err_t wifi_init(void)
+     s_wifi_event_group = xEventGroupCreate();
+ 
+     ESP_ERROR_CHECK(esp_netif_init());
+-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+-    esp_netif_create_default_wifi_sta();
++    esp_err_t ev_ret = esp_event_loop_create_default();
++    if (ev_ret != ESP_OK && ev_ret != ESP_ERR_INVALID_STATE) {
++        ESP_ERROR_CHECK(ev_ret);
++    }
++    wifi_mode_t mode;
++    if (esp_wifi_get_mode(&mode) != ESP_OK) {
++        esp_netif_create_default_wifi_sta();
+ 
+-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
++        wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
++        ESP_ERROR_CHECK(esp_wifi_init(&cfg));
++        ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
++    }
+ 
+     esp_event_handler_instance_t instance_any_id;
+     esp_event_handler_instance_t instance_got_ip;
+@@ -141,8 +149,6 @@ static esp_err_t wifi_init(void)
+                                                         NULL,
+                                                         &instance_got_ip));
+ 
+-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+-
+     wifi_initialized = true;
+     return ESP_OK;
+ }
+@@ -327,7 +333,10 @@ esp_err_t app_production_test_deinit(void)
+         bsp_rgb_led_set_color(0, 0, 0);
+     }
+ 
+-    app_production_test_wifi_disconnect();
++    if (s_wifi_test_active) {
++        app_production_test_wifi_disconnect();
++        s_wifi_test_active = false;
++    }
+     bsp_uart_deinit();
+ 
+     s_production_test_initialized = false;
+@@ -362,6 +371,7 @@ esp_err_t app_production_test_wifi_connect(const char *ssid, const char *passwor
+     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+     ESP_ERROR_CHECK(esp_wifi_start());
+ 
++    s_wifi_test_active = true;
+     s_wifi_state = WIFI_STATE_CONNECTING;
+     s_retry_num = 0;
+     memset(s_wifi_ip, 0, sizeof(s_wifi_ip));
+diff --git a/src/main/bsp/bsp_blehid.c b/src/main/bsp/bsp_blehid.c
+index 5cc4e1c..f288c96 100644
+--- a/src/main/bsp/bsp_blehid.c
++++ b/src/main/bsp/bsp_blehid.c
+@@ -409,7 +409,7 @@ static esp_err_t init_low_level(uint8_t mode)
+     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+ 
+     ret = esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);
+-    if (ret) {
++    if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE && ret != ESP_ERR_NOT_SUPPORTED) {
+         ESP_LOGE(TAG, "esp_bt_controller_mem_release failed: %d", ret);
+         return ret;
+     }
+@@ -497,24 +497,29 @@ esp_err_t bsp_blehid_init(void)
+         ESP_LOGI(TAG, "BLE device name: %s", s_ble_device_name);
+     }
+ 
+-    // 初始化 NVS
++    // 初始化 NVS (EspHub owns the shared NVS partition; never erase it)
+     ret = nvs_flash_init();
+-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
++    if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "nvs_flash_init failed: %s", esp_err_to_name(ret));
++        return ret;
+     }
+-    ESP_ERROR_CHECK(ret);
+ 
+     esp_log_level_set("BLE_HIDD", ESP_LOG_WARN);
+ 
+     // 1. 初始化 HID GAP
+     ESP_LOGD(TAG, "Setting HID GAP, mode: BLE");
+     ret = esp_hid_gap_init(ESP_BT_MODE_BLE);
+-    ESP_ERROR_CHECK(ret);
++    if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "esp_hid_gap_init failed: %s", esp_err_to_name(ret));
++        return ret;
++    }
+ 
+     // 2. 初始化 BLE GAP 广播
+     ret = esp_hid_ble_gap_adv_init(ESP_HID_APPEARANCE_KEYBOARD, ble_hid_config.device_name);
+-    ESP_ERROR_CHECK(ret);
++    if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "esp_hid_ble_gap_adv_init failed: %s", esp_err_to_name(ret));
++        return ret;
++    }
+ 
+     // 3. 注册 GATTS 回调
+     if ((ret = esp_ble_gatts_register_callback(esp_hidd_gatts_event_handler)) != ESP_OK) {
+@@ -524,8 +529,11 @@ esp_err_t bsp_blehid_init(void)
+ 
+     // 4. 初始化 HID 设备
+     ESP_LOGD(TAG, "Setting BLE device");
+-    ESP_ERROR_CHECK(
+-        esp_hidd_dev_init(&ble_hid_config, ESP_HID_TRANSPORT_BLE, ble_hidd_event_callback, &s_ble_hid_param.hid_dev));
++    ret = esp_hidd_dev_init(&ble_hid_config, ESP_HID_TRANSPORT_BLE, ble_hidd_event_callback, &s_ble_hid_param.hid_dev);
++    if (ret != ESP_OK) {
++        ESP_LOGE(TAG, "esp_hidd_dev_init failed: %s", esp_err_to_name(ret));
++        return ret;
++    }
+ 
+     s_ble_hid_initialized = true;
+     ESP_LOGD(TAG, "BLE HID Keyboard initialized successfully");
+diff --git a/src/main/bsp/bsp_espnow.c b/src/main/bsp/bsp_espnow.c
+index 16a9a4d..cf4bc13 100644
+--- a/src/main/bsp/bsp_espnow.c
++++ b/src/main/bsp/bsp_espnow.c
+@@ -23,6 +23,7 @@ static const uint8_t broadcast_mac[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+ #define WIFI_CHANNEL 0
+ // 是否初始化
+ static bool espnow_initialized = false;
++static bool wifi_owned_by_espnow = false;
+ 
+ /**
+  * @brief ESP-NOW 发送回调
+@@ -45,12 +46,18 @@ esp_err_t bsp_espnow_init(void)
+         return ESP_OK;
+     }
+  
+-    ESP_ERROR_CHECK(esp_netif_init());
+-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+-    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+-    ESP_ERROR_CHECK(esp_wifi_start());
++    wifi_mode_t mode;
++    if (esp_wifi_get_mode(&mode) != ESP_OK) {
++        ESP_ERROR_CHECK(esp_netif_init());
++        wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
++        ESP_ERROR_CHECK(esp_wifi_init(&cfg));
++        ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
++        ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
++        ESP_ERROR_CHECK(esp_wifi_start());
++        wifi_owned_by_espnow = true;
++    } else {
++        wifi_owned_by_espnow = false;
++    }
+ 
+     esp_err_t ret = esp_now_init();
+     if (ret != ESP_OK) {
+@@ -96,17 +103,20 @@ esp_err_t bsp_espnow_deinit(void)
+         ESP_LOGE(TAG, "deinit esp-now failed: %s", esp_err_to_name(ret));
+     }
+ 
+-    ret = esp_wifi_stop();
+-    if (ret != ESP_OK) {
+-        ESP_LOGE(TAG, "stop wifi failed: %s", esp_err_to_name(ret));
+-    }
++    if (wifi_owned_by_espnow) {
++        ret = esp_wifi_stop();
++        if (ret != ESP_OK) {
++            ESP_LOGE(TAG, "stop wifi failed: %s", esp_err_to_name(ret));
++        }
+ 
+-    ret = esp_wifi_deinit();
+-    if (ret != ESP_OK) {
+-        ESP_LOGE(TAG, "deinit wifi failed: %s", esp_err_to_name(ret));
+-    }
++        ret = esp_wifi_deinit();
++        if (ret != ESP_OK) {
++            ESP_LOGE(TAG, "deinit wifi failed: %s", esp_err_to_name(ret));
++        }
+ 
+-    esp_netif_deinit();
++        esp_netif_deinit();
++        wifi_owned_by_espnow = false;
++    }
+     
+     espnow_initialized = false;
+ 
+diff --git a/src/main/main.c b/src/main/main.c
+index 1744747..27be556 100644
+--- a/src/main/main.c
++++ b/src/main/main.c
+@@ -23,10 +23,6 @@ void app_main(void)
+     ESP_LOGI(TAG, "CardKB2 Start");
+ 
+     esp_err_t ret = nvs_flash_init();
+-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+-        ESP_ERROR_CHECK(nvs_flash_erase());
+-        ret = nvs_flash_init();
+-    }
+     ESP_ERROR_CHECK(ret);
+ 
+     xTaskCreate(app_factory, "app_factory", 8192, NULL, 5, NULL);

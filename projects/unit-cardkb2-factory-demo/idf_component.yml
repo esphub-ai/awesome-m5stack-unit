@@ -1,0 +1,3 @@
+dependencies:
+  cardkb2:
+    path: "${EH_PROJECT_DIR}/cardkb2"

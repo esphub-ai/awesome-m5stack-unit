@@ -18,6 +18,7 @@ EspHub projects and firmware examples for the **M5Stack Unit** series (`m5stack/
 |---|---|---|---|
 | `factory-demo` | Unit CamS3-5MP Factory Demo | `m5stack/unit-cams3-5mp` | `ebd11958-ed74-4392-b813-afc33eb45cd9` |
 | `unit-acssr-factory-demo` | Unit ACSSR Factory Demo | `m5stack/unit-acssr` | `70f5e366-10e0-4e25-8fa2-a3d919c054a3` |
+| `unit-cardkb2-factory-demo` | Unit CardKB2 Factory Demo | `m5stack/unit-cardkb2` | `f8f0568f-dbf4-4809-aa53-3eeaa73bfcaf` |
 
 ## Local Validation & Build
 
