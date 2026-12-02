@@ -50,6 +50,11 @@ BOARDS = {
         "flash_bus": "quad",
         "psram": "octal",
     },
+    "m5stack/unit-cardkb2": {
+        "soc": "esp32c61",
+        "flash_mb": 4,
+        "flash_bus": "quad",
+    },
     "m5stack/unit-poe-cam-w-v11": {
         "soc": "esp32",
         "flash_mb": 16,
