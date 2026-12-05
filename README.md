@@ -2,6 +2,15 @@
 
 EspHub projects and firmware examples for the **M5Stack Unit** series (`m5stack/unit-c6l`, `m5stack/unit-cams3-5mp`, `m5stack/unit-poe-cam-w-v11`).
 
+## On EspHub
+
+[EspHub](https://esphub.ai) gives coding agents such as Claude Code, Codex, and Cursor MCP tools to build, wirelessly OTA-flash, roll back, and remotely access ESP32 boards. The projects in this repository are published to the EspHub catalog and can be installed over the air.
+
+- **Board pages:** [M5Stack Unit C6L](https://esphub.ai/boards/m5stack/unit-c6l) · [M5Stack Unit CamS3-5MP](https://esphub.ai/boards/m5stack/unit-cams3-5mp) · [M5Stack Unit PoE CAM-W v1.1](https://esphub.ai/boards/m5stack/unit-poe-cam-w-v11) · [M5Stack Unit ACSSR](https://esphub.ai/boards/m5stack/unit-acssr) · [M5Stack Unit CardKB2](https://esphub.ai/boards/m5stack/unit-cardkb2)
+- **Project pages:** [Unit CamS3-5MP Factory Demo](https://esphub.ai/projects/unit-cams3-5mp-factory-demo) · [Unit ACSSR Factory Demo](https://esphub.ai/projects/unit-acssr-factory-demo) · [Unit CardKB2 Factory Demo](https://esphub.ai/projects/unit-cardkb2-factory-demo)
+- **Compare:** [ESP32 camera boards](https://esphub.ai/boards/best/esp32-camera) · [Wi-Fi 6 / Thread / Zigbee boards](https://esphub.ai/boards/best/esp32-wifi6-thread)
+- **Browse:** [All M5Stack boards](https://esphub.ai/boards/m5stack) · [All ESP32 boards](https://esphub.ai/boards) · [All projects](https://esphub.ai/projects)
+
 ## Supported Boards
 
 | Board ID | Model | SoC | Flash | PSRAM | `m5_board_id` |
